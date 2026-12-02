@@ -21,6 +21,14 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.9'
+      - name: Generate bundled shared media manifest
+        run: |
+          python3 - <<'PY'
+          import json, pathlib, re
+          p=pathlib.Path('app/src/main/assets/media')
+          files=sorted(str(f.relative_to(p)) for f in p.rglob('*') if f.is_file() and re.fullmatch(r'images/(char|mob)_[a-z]+\.png|images/battle\.jpg|(sfx|bgm)/[a-z]+\.mp3',str(f.relative_to(p))))
+          (p/'manifest.json').write_text(json.dumps({'version':1,'files':files}))
+          PY
       - name: Build test APK
         run: gradle --no-daemon assembleDebug
       - name: Read APK version
