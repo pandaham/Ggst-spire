@@ -20,6 +20,9 @@ public class MainActivity extends Activity {
  private String pendingBackup;
  private AtomicFile current, previous;
  private boolean busy=false;
+ private final Object mediaLock=new Object();
+ private static final String MEDIA_API="https://api.github.com/repos/pandaham/Ggst-spire/contents/app/src/main/assets/media/";
+ private static final String RAW="https://raw.githubusercontent.com/pandaham/Ggst-spire/main/app/src/main/assets/media/";
  private static final String HOME="https://appassets.androidplatform.net/index.html";
  private static final String API="https://api.github.com/repos/pandaham/Ggst-spire/contents/app/src/main/assets/index.html?ref=main";
  private static final int MAX=2000000;
@@ -34,6 +37,7 @@ public class MainActivity extends Activity {
    @Override public boolean shouldOverrideUrlLoading(WebView v,WebResourceRequest r){return !HOME.equals(r.getUrl().toString());}
    @Override public WebResourceResponse shouldInterceptRequest(WebView v,WebResourceRequest r){
     if(HOME.equals(r.getUrl().toString())){try{byte[] bundled=read(getAssets().open("index.html"),MAX);byte[] data=bundled;try{byte[] stored=current.readFully();if(version(stored)>=version(bundled))data=stored;}catch(Exception ignored){}return new WebResourceResponse("text/html","UTF-8",new ByteArrayInputStream(data));}catch(Exception e){return new WebResourceResponse("text/plain","UTF-8",new ByteArrayInputStream("Content load failed".getBytes(StandardCharsets.UTF_8)));}}
+    String url=r.getUrl().toString();if(url.startsWith("https://appassets.androidplatform.net/media/")){String rel=url.substring("https://appassets.androidplatform.net/media/".length());return serveMedia(rel);}
     return new WebResourceResponse("text/plain","UTF-8",new ByteArrayInputStream(new byte[0]));
    }
   });
@@ -42,6 +46,13 @@ public class MainActivity extends Activity {
   web.setWebChromeClient(new WebChromeClient(){@Override public boolean onShowFileChooser(WebView v,ValueCallback<Uri[]> c,FileChooserParams p){if(picker!=null)picker.onReceiveValue(null);picker=c;try{startActivityForResult(p.createIntent(),1);}catch(Exception e){picker.onReceiveValue(null);picker=null;}return true;}});
   web.loadUrl(HOME);
  }
+ private boolean allowed(String p){return p.equals("manifest.json")||p.matches("images/(char|mob)_[a-z]+\\.png")||p.equals("images/battle.jpg")||p.matches("(sfx|bgm)/[a-z]+\\.mp3");}
+ private File mediaRoot(){return new File(getFilesDir(),"shared-media");}
+ private WebResourceResponse serveMedia(String rel){synchronized(mediaLock){if(!allowed(rel))return missing();try{File cached=new File(mediaRoot(),rel);InputStream in=cached.isFile()?new FileInputStream(cached):getAssets().open("media/"+rel);String mime=rel.endsWith(".json")?"application/json":rel.endsWith(".png")?"image/png":rel.endsWith(".jpg")?"image/jpeg":"audio/mpeg";return new WebResourceResponse(mime,rel.endsWith(".json")?"UTF-8":null,in);}catch(Exception e){return missing();}}}
+ private WebResourceResponse missing(){return new WebResourceResponse("text/plain","UTF-8",404,"Not Found",java.util.Collections.emptyMap(),new ByteArrayInputStream(new byte[0]));}
+ private byte[] download(String address,int max)throws Exception{HttpURLConnection c=(HttpURLConnection)new URL(address).openConnection();c.setConnectTimeout(12000);c.setReadTimeout(20000);c.setInstanceFollowRedirects(false);c.setRequestProperty("User-Agent","GGST-RPG-Android");try{if(c.getResponseCode()!=200)throw new IOException("HTTP "+c.getResponseCode());return read(c.getInputStream(),max);}finally{c.disconnect();}}
+ private void syncMedia()throws Exception{byte[] manifest=download(RAW+"manifest.json",65536);JSONObject m=new JSONObject(new String(manifest,StandardCharsets.UTF_8));org.json.JSONArray files=m.getJSONArray("files");if(files.length()>40)throw new IOException("too many assets");File tmp=new File(getFilesDir(),"media-staging");deleteTree(tmp);if(!tmp.mkdirs())throw new IOException("staging");long total=0;try{for(int i=0;i<files.length();i++){String rel=files.getString(i);if(!allowed(rel)||rel.equals("manifest.json"))throw new IOException("invalid asset");byte[] data=download(RAW+rel,30*1024*1024);total+=data.length;if(total>120L*1024*1024)throw new IOException("total size limit");File dest=new File(tmp,rel);dest.getParentFile().mkdirs();write(new AtomicFile(dest),data);}write(new AtomicFile(new File(tmp,"manifest.json")),manifest);synchronized(mediaLock){File root=mediaRoot(),old=new File(getFilesDir(),"media-old");deleteTree(old);if(root.exists()&&!root.renameTo(old))throw new IOException("media backup");if(!tmp.renameTo(root)){old.renameTo(root);throw new IOException("media activation");}deleteTree(old);}}finally{deleteTree(tmp);}}
+ private void deleteTree(File f){if(f.isDirectory()){File[] children=f.listFiles();if(children!=null)for(File child:children)deleteTree(child);}f.delete();}
  private static byte[] read(InputStream input,int max)throws Exception{try(InputStream in=input;ByteArrayOutputStream out=new ByteArrayOutputStream()){byte[] buf=new byte[8192];int n;while((n=in.read(buf))!=-1){if(out.size()+n>max)throw new IOException("size limit");out.write(buf,0,n);}return out.toByteArray();}}
  private static int version(byte[] data)throws Exception{String t=new String(data,StandardCharsets.UTF_8);Matcher m=Pattern.compile("const VERSION=(\\d+),KEY='ggst\\.rpg\\.save\\.v1'").matcher(t);if(!m.find()||!t.endsWith("</html>"))throw new IOException("invalid RPG content");return Integer.parseInt(m.group(1));}
  private static void write(AtomicFile f,byte[] data)throws Exception{FileOutputStream out=null;try{out=f.startWrite();out.write(data);f.finishWrite(out);}catch(Exception e){if(out!=null)f.failWrite(out);throw e;}}
@@ -50,8 +61,8 @@ public class MainActivity extends Activity {
  private void checkUpdate(int installed){if(busy)return;busy=true;toast("업데이트 확인 중");new Thread(()->{try{
   HttpURLConnection c=(HttpURLConnection)new URL(API).openConnection();c.setConnectTimeout(12000);c.setReadTimeout(15000);c.setInstanceFollowRedirects(false);c.setRequestProperty("Accept","application/vnd.github+json");c.setRequestProperty("User-Agent","GGST-RPG-Android");
   JSONObject obj;try{if(c.getResponseCode()!=200)throw new IOException("HTTP "+c.getResponseCode());obj=new JSONObject(new String(read(c.getInputStream(),MAX*2),StandardCharsets.UTF_8));}finally{c.disconnect();}
-  byte[] data=Base64.decode(obj.getString("content"),Base64.DEFAULT);if(data.length>MAX||!gitHash(data).equals(obj.getString("sha")))throw new IOException("content hash mismatch");int v=version(data);
-  runOnUiThread(()->{busy=false;if(v<=installed){toast("최신 콘텐츠입니다.");return;}new AlertDialog.Builder(this).setTitle("새 콘텐츠 "+v).setMessage("게임 저장과 등록 이미지/음원은 유지됩니다. 업데이트할까요?").setNegativeButton("취소",null).setPositiveButton("적용",(dialog,which)->apply(data)).show();});
+  byte[] data=Base64.decode(obj.getString("content"),Base64.DEFAULT);if(data.length>MAX||!gitHash(data).equals(obj.getString("sha")))throw new IOException("content hash mismatch");int v=version(data);syncMedia();
+  runOnUiThread(()->{busy=false;if(v<=installed){web.reload();toast("공통 리소스 동기화 완료 · 최신 콘텐츠입니다.");return;}new AlertDialog.Builder(this).setTitle("새 콘텐츠 "+v).setMessage("게임 저장은 유지됩니다. 공통 리소스를 동기화했습니다. 업데이트할까요?").setNegativeButton("취소",null).setPositiveButton("적용",(dialog,which)->apply(data)).setNegativeButton("취소",(dialog,which)->web.reload()).show();});
  }catch(Exception e){runOnUiThread(()->{busy=false;toast("업데이트 확인 실패: "+e.getMessage());});}}).start();}
  private void apply(byte[] data){try{byte[] old;try{old=current.readFully();}catch(Exception e){old=read(getAssets().open("index.html"),MAX);}version(old);write(previous,old);write(current,data);web.reload();toast("콘텐츠 업데이트 완료");}catch(Exception e){toast("적용 실패: 기존 콘텐츠 유지");}}
  private void rollbackContent(){new AlertDialog.Builder(this).setTitle("이전 콘텐츠 복구").setMessage("콘텐츠만 되돌립니다. 저장 데이터는 그대로이며 이전 버전과 호환되지 않을 수 있습니다.").setNegativeButton("취소",null).setPositiveButton("복구",(d,w)->{try{if(previous.getBaseFile().exists()){byte[] old=previous.readFully();version(old);write(current,old);previous.delete();}else current.delete();web.reload();toast("이전 콘텐츠 복구 완료");}catch(Exception e){toast("복구 실패");}}).show();}
