@@ -2,7 +2,7 @@ plugins { id 'com.android.application' }
 android {
  namespace 'com.pandaham.ggstspire'
  compileSdk 35
- defaultConfig { applicationId 'com.pandaham.ggstrpg'; minSdk 23; targetSdk 32; versionCode 6; versionName '0.5.0' }
+ defaultConfig { applicationId 'com.pandaham.ggstrpg'; minSdk 23; targetSdk 32; versionCode 7; versionName '0.6.0' }
  signingConfigs {
   release {
    if (System.getenv('KEYSTORE_PATH')) {
