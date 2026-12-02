@@ -1,9 +1,12 @@
-# GGST RPG v0.5.0
+# GGST RPG v0.6.0
 
-Unofficial noncommercial prototype. Main contains the Persona-inspired RPG; archive/deckbuilder-v0.4.0 preserves GGST SPIRE.
+Persona-inspired noncommercial RPG prototype. Archive: archive/deckbuilder-v0.4.0.
 
-Install the latest successful APK. RPG uses separate Android package com.pandaham.ggstrpg and save key ggst.rpg.save.v1. Old deckbuilder app can remain installed. In-app Update checks main's index.html via HTTPS GitHub API, verifies the Git blob hash and version, asks before applying, retains previous content for rollback, and keeps the WebView origin stable. This is HTML content updating, not native APK self-installation. Only trusted repo maintainers should edit main. Increment const VERSION and UI version in index.html for content updates. Native changes still require APK installation. Persistent APK signing is not configured. Save backup covers game progress, not imported media.
+## Shared assets
+Upload distribution-authorized files to app/src/main/assets/media/images, sfx or bgm through GitHub's Add file / Upload files. Use exact filenames listed in each folder README. No game code edits or manual manifest edits are needed. APK build generates bundled manifest; in-app update discovers repository assets and checks Git blob hashes before staging the offline cache. Individual files max 30 MB, total 120 MB, max 40 files. Asset-only updates use the same Update button even when game version is unchanged. Local media import removed. Original source files should be kept separately. Resource rollback is not yet implemented; content rollback does not revert resources.
 
-Tutorial: Sol, Ky, Jack-O, four encounters and first recruit; repeatable currency dungeon, basic recruitment and duplicate ascension. Image/audio menu accepts local files without coding; files remain local, not uploaded to GitHub. Sol reference image must be selected locally; no original copyrighted art bundled. No paid currency. Temporary rules and balance.
+## Game
+Tutorial through first recruitment, farming, 1/10/100 recruitment, character detail tabs. Equipment slots are placeholders, and most unique passives are not implemented. Save key unchanged from v0.5.0.
 
-APK: Actions > Android APK > latest successful run > Artifacts. Android build and on-device update/rollback must be verified.
+## APK
+Install latest successful GGST-RPG-v0.6.0-test build. v0.6.0 changes native code; initial APK replacement needed. Persistent signing is not configured; export save before uninstalling. Future HTML and media updates can use in-app Update; native changes need APK installation. Android build and on-device save/update testing remain required.
