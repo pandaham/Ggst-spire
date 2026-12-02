@@ -1,17 +1,9 @@
-# Turn-based RPG — planning
+# GGST RPG v0.5.0
 
-Development direction: Persona-inspired turn-based RPG. Title, setting, roster, combat rules and scope are not yet decided. Do not assume deckbuilding mechanics carry over.
+Unofficial noncommercial prototype. Main contains the Persona-inspired RPG; archive/deckbuilder-v0.4.0 preserves GGST SPIRE.
 
-## Archived prototype
-GGST SPIRE v0.4.0 is preserved on `archive/deckbuilder-v0.4.0`. The existing game remains runnable on main until the new RPG design is agreed and a replacement is ready. No existing player data is deleted.
+Install the latest successful APK. RPG uses separate Android package com.pandaham.ggstrpg and save key ggst.rpg.save.v1. Old deckbuilder app can remain installed. In-app Update checks main's index.html via HTTPS GitHub API, verifies the Git blob hash and version, asks before applying, retains previous content for rollback, and keeps the WebView origin stable. This is HTML content updating, not native APK self-installation. Only trusted repo maintainers should edit main. Increment const VERSION and UI version in index.html for content updates. Native changes still require APK installation. Persistent APK signing is not configured. Save backup covers game progress, not imported media.
 
-## Reusable infrastructure
-- Android WebView wrapper and offline HTML assets
-- Gradle and GitHub Actions APK build workflow
-- Native save export/import infrastructure (new RPG must use a separate save key and schema)
-- UI glossary and static battle layout concepts
+Tutorial: Sol, Ky, Jack-O, four encounters and first recruit; repeatable currency dungeon, basic recruitment and duplicate ascension. Image/audio menu accepts local files without coding; files remain local, not uploaded to GitHub. Sol reference image must be selected locally; no original copyrighted art bundled. No paid currency. Temporary rules and balance.
 
-## Outstanding technical work
-Persistent APK signing and in-app updates are not implemented. Debug APK signatures may differ across builds. Export saves before uninstalling. New RPG game implementation and APK build are not yet started.
-
-APK: Actions > Android APK > latest successful run > Artifacts. Existing APKs are the archived deckbuilder prototype, not the new RPG.
+APK: Actions > Android APK > latest successful run > Artifacts. Android build and on-device update/rollback must be verified.
