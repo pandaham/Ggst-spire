@@ -1,12 +1,7 @@
-# GGST RPG v0.6.0
+# GGST SPIRE v0.5.0
 
-Persona-inspired noncommercial RPG prototype. Archive: archive/deckbuilder-v0.4.0.
+Unofficial noncommercial deckbuilder. RPG prototype preserved in archive/rpg-v0.8.3; old deckbuilder in archive/deckbuilder-v0.4.0.
 
-## Shared assets
-Upload distribution-authorized files to app/src/main/assets/media/images, sfx or bgm through GitHub's Add file / Upload files. Use exact filenames listed in each folder README. No game code edits or manual manifest edits are needed. APK build generates bundled manifest; in-app update discovers repository assets and checks Git blob hashes before staging the offline cache. Individual files max 30 MB, total 120 MB, max 40 files. Asset-only updates use the same Update button even when game version is unchanged. Local media import removed. Original source files should be kept separately. Resource rollback is not yet implemented; content rollback does not revert resources.
+Normal fights contain 1–3 generic enemies. Play targeted cards by dragging onto an enemy or selecting an enemy then tapping a card. Gun Flame hits every living enemy. Elite fights use Potemkin, Giovanna, Ky or May; Ramlethal is the boss. Temporary sprites and enemy balance.
 
-## Game
-Tutorial through first recruitment, farming, 1/10/100 recruitment, character detail tabs. Equipment slots are placeholders, and most unique passives are not implemented. Save key unchanged from v0.5.0.
-
-## APK
-Install latest successful GGST-RPG-v0.6.0-test build. v0.6.0 changes native code; initial APK replacement needed. Persistent signing is not configured; export save before uninstalling. Future HTML and media updates can use in-app Update; native changes need APK installation. Android build and on-device save/update testing remain required.
+Install latest successful GGST-Spire-v0.5.0-test APK from Actions. New native HTTPS origin requires exporting old v0.4.0 saves before installation and restoring manually; signing remains unconfigured. RPG package is separate. Subsequent HTML updates use in-game Update with SHA validation and native rollback. RPG updater rejects SPIRE content; its archived branch is not served by main. Build and device gesture tests remain necessary.
